@@ -54,6 +54,8 @@ private:
 
 	QTimer *timer;				// Controls how often to update GL
 	bool update;				// true while there is still a need to update
+	GLuint texid;				// GL texture object (0 until first glTexture)
+	bool dirty;				// true when the texture must be re-sent to GL
 
 	bool buildLUT(const int ns, HealpixMap::PixOrder ordering);
 	PixLUTCache::iterator getLUT(const int ns, HealpixMap::PixOrder ordering);
@@ -70,7 +72,7 @@ public :
 
 	void set(HealpixMap *skymap, RangeControl *rangecontrol);
 
-	void glTexture();
+	void glTexture();			// bind for drawing; GL context must be current
 	void highlite (const int pix, float alpha = 1.);
 
 signals:

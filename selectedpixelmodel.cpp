@@ -284,8 +284,8 @@ void SelectedPixelModel::loadField(Field f)
 }
 void SelectedPixelModel::asStats(Skymap *map)
 {
+	set(map);	// does its own model reset, so must not be nested in ours
 	beginResetModel();
-	set(map);
 	headers[0] = "Stat";
 	statnames << "Mean" << "Std Dev" << "Min" << "Max";
 	
@@ -343,7 +343,7 @@ void SelectedPixelModel::writeListToFile (const QString &dst)
 */
 	out << "Pixel";
 	for (i = 1; i < ncols; i++) out << headers[i];
-	out << endl;
+	out << Qt::endl;
 /*
 			Pixels.
 */
@@ -354,7 +354,7 @@ void SelectedPixelModel::writeListToFile (const QString &dst)
 		{
 			out << (*pixs[j].p)[pidx[i]];
 		}
-		out << endl;
+		out << Qt::endl;
 	}
 /*
 			Done!

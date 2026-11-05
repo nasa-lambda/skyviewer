@@ -37,9 +37,9 @@ http://lambda.gsfc.nasa.gov/contact/contact.cfm
 
 => Requirements
 
-    * Qt 5 (5.9 or later; tested with 5.15). Qt 6 is NOT supported.
+    * Qt 6 (tested with 6.12) or Qt 5.15
       <https://www.qt.io/>
-    * libQGLViewer 2.7.2, built against Qt 5
+    * libQGLViewer 2.9.1, built against the same Qt version
       <https://github.com/GillesDebunne/libQGLViewer>
     * CFITSIO >= 3.48
       <https://heasarc.gsfc.nasa.gov/fitsio/>
@@ -47,6 +47,9 @@ http://lambda.gsfc.nasa.gov/contact/contact.cfm
       <https://healpix.sourceforge.io/>
 
 Only the HEALPix C library is needed, not the whole HEALPix package.
+
+For older Qt 5 releases (5.9 to 5.14) with libQGLViewer 2.7.2, use the
+v1.1.1 release: git checkout v1.1.1
 
 => Download
 
@@ -57,45 +60,53 @@ git clone https://github.com/nasa-lambda/skyviewer.git
 => Compiling
 
 The build has three steps: install the dependencies, build and install
-libQGLViewer 2.7.2 against Qt 5, then build Skyviewer.
+libQGLViewer 2.9.1, then build Skyviewer.
 
-IMPORTANT: everything must be built with the *Qt 5* qmake. Homebrew and
-many Linux distributions now put Qt 6's qmake first on your PATH. If
-libQGLViewer gets built with Qt 6, Skyviewer will either fail to build or
-crash at startup because it loads both Qt 5 and Qt 6. Run "qmake -v" to see
-which Qt a given qmake uses.
+IMPORTANT: libQGLViewer and Skyviewer must be built with the same Qt
+version, using that version's qmake. If they are mixed (for example
+libQGLViewer built with Qt 5 and Skyviewer with Qt 6), Skyviewer will fail
+to build or crash at startup because it loads both versions of Qt. Run
+"qmake -v" to see which Qt a given qmake uses.
 
-   macOS Build Instructions (Homebrew; tested on Apple Silicon with Qt 5.15):
+   macOS Build Instructions (Homebrew; tested on Apple Silicon):
 
 1. Install the Xcode command line tools and Homebrew <https://brew.sh>,
    then the dependencies:
 
        xcode-select --install
-       brew install qt@5 cfitsio healpix
+       brew install qtbase cfitsio healpix
 
-   To save typing, keep the path to the Qt 5 qmake in a shell variable:
+   ("qtbase" is the part of Qt 6 that Skyviewer needs; the full "qt"
+   package works too.) To save typing, keep the path to the Qt 6 qmake in
+   a shell variable:
 
-       QMAKE5=$(brew --prefix qt@5)/bin/qmake
-       $QMAKE5 -v          # should report "Using Qt version 5.x"
+       QMAKE=$(brew --prefix qtbase)/bin/qmake
+       $QMAKE -v           # should report "Using Qt version 6.x"
 
-2. Build libQGLViewer 2.7.2 and install it into ~/Library/Frameworks
+   To build with Qt 5 instead, use "brew install qt@5 cfitsio healpix"
+   and QMAKE=$(brew --prefix qt@5)/bin/qmake. The remaining steps are the
+   same.
+
+2. Build libQGLViewer 2.9.1 and install it into ~/Library/Frameworks
    (this location does not need sudo):
 
        git clone https://github.com/GillesDebunne/libQGLViewer.git
        cd libQGLViewer
-       git checkout v2.7.2
+       git checkout v2.9.1
        cd QGLViewer
-       $QMAKE5 LIB_DIR=$HOME/Library/Frameworks CONFIG+=sdk_no_version_check
+       $QMAKE LIB_DIR=$HOME/Library/Frameworks CONFIG+=sdk_no_version_check
        make
        make install
        cd ../..
 
-   This creates ~/Library/Frameworks/QGLViewer.framework.
+   This creates ~/Library/Frameworks/QGLViewer.framework. If you later
+   switch between Qt 5 and Qt 6, rebuild and reinstall libQGLViewer with
+   the new qmake first.
 
 3. Build Skyviewer:
 
        cd skyviewer
-       $QMAKE5
+       $QMAKE
        make
 
    qmake prints the QGLViewer.framework it found. It searches
@@ -103,7 +114,7 @@ which Qt a given qmake uses.
    Homebrew lib directory, in that order. If you installed the framework
    somewhere else, give qmake its directory:
 
-       $QMAKE5 QGLVIEWER_DIR=/path/to/dir/containing/QGLViewer.framework
+       $QMAKE QGLVIEWER_DIR=/path/to/dir/containing/QGLViewer.framework
 
    The build automatically fixes the way skyviewer finds
    QGLViewer.framework at launch, so you do not need install_name_tool.
@@ -114,39 +125,35 @@ which Qt a given qmake uses.
    or
        ./skyviewer.app/Contents/MacOS/skyviewer test_iqu.fits
 
-   skyviewer.app uses the Homebrew Qt 5 and the QGLViewer.framework it
-   was built against. Leave those installed, and keep the framework where
-   it was when you built Skyviewer.
+   skyviewer.app uses the Homebrew Qt and the QGLViewer.framework it was
+   built against. Leave those installed, and keep the framework where it
+   was when you built Skyviewer.
 
    Linux Build Instructions:
 
-Install the Qt 5 development packages, CFITSIO, the HEALPix C library and
-libQGLViewer for Qt 5. On Debian/Ubuntu, for example:
+Install the Qt 6 (or Qt 5.15) development packages, CFITSIO, the HEALPix
+C library and OpenGL/GLU. On Debian/Ubuntu, for example:
 
-    sudo apt install build-essential qtbase5-dev libqt5opengl5-dev \
-        libqglviewer-dev-qt5 libcfitsio-dev libchealpix-dev libglu1-mesa-dev
+    sudo apt install build-essential qt6-base-dev libgl-dev \
+        libglu1-mesa-dev libcfitsio-dev libchealpix-dev
 
-If your distribution has no Qt 5 libQGLViewer package, build v2.7.2 from
-source as in step 2 of the macOS instructions, using the Qt 5 qmake
-(often "qmake-qt5" or /usr/lib/qt5/bin/qmake) and "sudo make install"
+Your distribution may also package libQGLViewer for your Qt version.
+Otherwise, build v2.9.1 from source as in step 2 of the macOS
+instructions, using your Qt's qmake (often "qmake6" for Qt 6, or
+"qmake-qt5" for Qt 5) and "sudo make install" instead of LIB_DIR=...
 (the default install location is /usr/local).
 
 Then build Skyviewer:
 
     cd skyviewer
-    qmake-qt5            # or the Qt 5 qmake on your system
+    qmake6               # or the qmake for your Qt version
     make
     ./skyviewer test_iqu.fits
 
 If the libraries are under a prefix other than /usr/local, add
-PREFIX=/that/prefix to the qmake command line. If libQGLViewer-qt5 is in a
-nonstandard directory, also add QGLVIEWER_DIR=/path/to/its/lib.
-
-A Linux build with Qt 5.9.7 and libQGLViewer 2.7.2 once failed to link
-with an undefined reference to QApplication::clipboard(). The workaround
-was to comment out the body of QGLViewer::snapshotToClipboard() in
-libQGLViewer. With that change, copying a snapshot of the view to the
-clipboard does not work.
+PREFIX=/that/prefix to the qmake command line. If libQGLViewer-qt6 (or
+libQGLViewer-qt5) is in a nonstandard directory, also add
+QGLVIEWER_DIR=/path/to/its/lib.
 
    Microsoft Windows Build Instructions:
 
@@ -224,6 +231,11 @@ multi-column list, with headers.
 => Change Log
 
 November 2026
+    * Release 1.2
+    * Builds against Qt 6 and libQGLViewer 2.9.1. Qt 5.15 is still supported.
+
+November 2026
+    * Release 1.1.1
     * Simplified the build on modern macOS (Homebrew, Apple Silicon): skyviewer.pro now
       finds QGLViewer.framework, rejects Qt 6, and fixes the framework install name
       automatically. README has step-by-step install instructions.

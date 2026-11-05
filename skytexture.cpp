@@ -26,7 +26,7 @@ Arguments:
 Written by Nicholas Phillips.
 QT4 implementation.  Michael R. Greason, ADNET, 28 August 2007.
 ---------------------------------------------------------------------------- */
-SkyTexture::SkyTexture() : texture(0), texture_res(0), nside(0)
+SkyTexture::SkyTexture() : texture(0), texture_res(0), nside(0), texid(0), dirty(false)
 {
 	hilite_level = 128;
 	select_level =  64;
@@ -230,7 +230,9 @@ void SkyTexture::run()
 	return;
 }
 /* ----------------------------------------------------------------------------
-'glTexture' assigns the texture to the OpenGL system.
+'reTexture' flags the texture as changed and asks the viewer to repaint.  The
+texture itself is sent to OpenGL by 'glTexture' when the viewer draws, since
+the viewer's GL context is only current while it paints.
 
 Arguments:
 	None.
@@ -242,7 +244,7 @@ Written by Nicholas Phillips.
 ---------------------------------------------------------------------------- */
 void SkyTexture::reTexture()
 {
-	glTexture();
+	dirty = true;
 	emit retextured();
 	/*
 	if( ! update )
@@ -250,14 +252,37 @@ void SkyTexture::reTexture()
 	*/
 	return;
 }
+/* ----------------------------------------------------------------------------
+'glTexture' binds the texture for drawing, first sending it to OpenGL if it
+has changed.  Must only be called while the viewer's GL context is current,
+i.e. from SkyViewer::draw.
+
+Arguments:
+	None.
+
+Returned:
+	Nothing.
+---------------------------------------------------------------------------- */
 void SkyTexture::glTexture()
 {
-	glTexImage2D(
-		GL_TEXTURE_2D, 0, 4,
-		texture_res, texture_res, 0,
-		GL_RGBA, GL_UNSIGNED_BYTE,
-		texture
-	);
+	if (texid == 0) {
+		glGenTextures(1, &texid);
+		glBindTexture(GL_TEXTURE_2D, texid);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+		dirty = true;
+	}
+	else
+		glBindTexture(GL_TEXTURE_2D, texid);
+	if (dirty && texture != NULL) {
+		glTexImage2D(
+			GL_TEXTURE_2D, 0, 4,
+			texture_res, texture_res, 0,
+			GL_RGBA, GL_UNSIGNED_BYTE,
+			texture
+		);
+		dirty = false;
+	}
 	return;
 }
 /* ----------------------------------------------------------------------------
@@ -279,5 +304,5 @@ void SkyTexture::highlite (const int pix, float alpha)
 	if (alpha < 0.) alpha = 0.;
 	if (alpha > 1.) alpha = 1.;
 	texture[texk+3] = int(255. * alpha);
-	glTexture();
+	dirty = true;
 }

@@ -183,7 +183,10 @@ void SkyViewer::draw(void)
 		if (rigging != NULL)
 		{
 			glColor4f(1., 1., 1., 1.);
-			if (texture != NULL) glEnable( GL_TEXTURE_2D );
+			if (texture != NULL) {
+				texture->glTexture();
+				glEnable( GL_TEXTURE_2D );
+			}
 			rigging->draw();
 		}
 		showrigging = sr;

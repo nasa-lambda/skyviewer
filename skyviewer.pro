@@ -68,16 +68,16 @@ UI_DIR = ui
 MOC_DIR = moc
 OBJECTS_DIR = obj
 
-# Skyviewer (QGLWidget-based) only builds against Qt 5.
-!equals(QT_MAJOR_VERSION, 5) {
-    error("Skyviewer requires Qt 5, but this qmake is Qt $$[QT_VERSION]. \
-Run the Qt 5 qmake instead, e.g. /opt/homebrew/opt/qt@5/bin/qmake")
+# Skyviewer builds against Qt 5.15 or Qt 6.
+lessThan(QT_MAJOR_VERSION, 5)|equals(QT_MAJOR_VERSION, 5):lessThan(QT_MINOR_VERSION, 15) {
+    error("Skyviewer requires Qt 5.15 or Qt 6, but this qmake is Qt $$[QT_VERSION].")
 }
+greaterThan(QT_MAJOR_VERSION, 5): QT += openglwidgets
 
 # Optional overrides on the qmake command line:
 #   qmake PREFIX=/some/prefix          where HEALPix (chealpix) and CFITSIO live
 #   qmake QGLVIEWER_DIR=/some/dir      directory containing QGLViewer.framework (macOS)
-#                                      or libQGLViewer-qt5 (Linux)
+#                                      or libQGLViewer-qt5/-qt6 (Linux)
 
 macx {
     # Qt 5.15 predates current macOS SDKs; the build works, so skip the warning.
@@ -128,7 +128,8 @@ unix:!macx {
         LIBS += -L$$QGLVIEWER_DIR
         QMAKE_RPATHDIR += $$QGLVIEWER_DIR
     }
-    LIBS += -lQGLViewer-qt5 -lGLU
+    # libQGLViewer names its Linux library after the Qt major version.
+    LIBS += -lQGLViewer-qt$$QT_MAJOR_VERSION -lGLU
 }
 
 win32 {
